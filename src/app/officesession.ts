@@ -1,3 +1,4 @@
+import { isPdfFile } from "../core/filetypes.ts";
 import type { Html } from "../core/htmlutil.ts";
 import { noteError } from "../core/errorlog.ts";
 import { escapeHtml, html, trustedHtml } from "../core/htmlutil.ts";
@@ -48,10 +49,6 @@ export interface OfficeSession {
   save(): Promise<boolean>;
   queue(op: () => Promise<void>): void;
   settled(): Promise<void>;
-}
-
-function isPdfFile(file: File): boolean {
-  return file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
 }
 
 async function readPdf(file: File, status: StatusPort): Promise<string | null> {
@@ -163,7 +160,7 @@ export function createOfficeSession(deps: OfficeSessionDeps): OfficeSession {
 
   const openPdf = async (file: File): Promise<boolean> => {
     const text = await readPdf(file, deps.status);
-    if (text === null) return true;
+    if (text === null) return false;
     holdStatus(html`Бичвэрийг бэлдэж байна…`, PREPARE_HOLD_MS, false);
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))),

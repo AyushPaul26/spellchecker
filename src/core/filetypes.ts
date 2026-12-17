@@ -98,9 +98,13 @@ export function textName(
 
 type FileLike = Pick<File, "name" | "type">;
 
+export function isPdfFile(file: FileLike): boolean {
+  return file.type === PDF_MIME || /\.pdf$/i.test(file.name);
+}
+
 export function looksOffice(file: FileLike | null | undefined): boolean {
   if (!file) return false;
-  if (file.type === PDF_MIME) return true;
+  if (isPdfFile(file)) return true;
   if ((Object.values(OFFICE_MIME) as string[]).includes(file.type)) return true;
   return OFFICE_EXT.test(file.name);
 }

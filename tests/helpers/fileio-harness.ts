@@ -11,6 +11,7 @@ export interface SaveScenario {
   readonly projectLabel?: string | null | "throw";
   readonly handle?: "ok" | "fail" | null;
   readonly fileName?: string | null;
+  readonly pdfImport?: { readonly name: string; readonly success: boolean };
   readonly deliver?: boolean | "throw";
   readonly desktop?: boolean;
   readonly picker?: "ok" | "abort" | "fail" | null;
@@ -66,6 +67,13 @@ async function drive(
       await fn({ shiftKey: false });
 }
 
+async function importPdf(el: FakeEl, name: string): Promise<void> {
+  const input = Object.assign(el, {
+    files: [new File(["pdf fixture"], name, { type: "application/pdf" })],
+  });
+  for (const listener of input.listeners.get("change") ?? []) await listener();
+}
+
 export async function runSave(scenario: SaveScenario): Promise<SaveOutcome> {
   const log: string[] = [];
   const els = new Map<string, FakeEl>();
@@ -107,7 +115,7 @@ export async function runSave(scenario: SaveScenario): Promise<SaveOutcome> {
     status: { set: () => {}, hold: () => {} } as unknown as StatusPort,
     office: {
       active: () => scenario.officeActive ?? false,
-      open: async () => true,
+      open: async () => scenario.pdfImport?.success ?? true,
       close: () => {},
       save: async () => {
         log.push("office.save");
@@ -155,6 +163,8 @@ export async function runSave(scenario: SaveScenario): Promise<SaveOutcome> {
               : fakeHandle(name, scenario.handle === "ok", log),
         },
   );
+  if (scenario.pdfImport)
+    await importPdf(el("#openFile"), scenario.pdfImport.name);
   await drive(io, scenario, name, el("#saveBtn"));
   await new Promise((resolve) => setImmediate(resolve));
   const label = el("#saveBtn").textContent || null;

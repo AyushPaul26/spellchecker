@@ -99,3 +99,17 @@ test("fileio: дискэн дээрх өөрчлөлтийг дахин дууд
   assert.ok(out.log.includes("write:a.txt:миний засвар"), out.log.join(" "));
   assert.ok(!out.log.some((line) => line.includes("дискний хувилбар")));
 });
+
+test("fileio save: импортолсон PDF-ийн бичвэрийг анхны нэрээр хадгална", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const out = await runSave({
+    pdfImport: { name: "туршилт.PDF", success: true },
+  });
+  assert.deepEqual(out.log, [
+    "prepare:туршилт.PDF",
+    "project.save",
+    "deliver:туршилт-zassan.txt:бичвэр",
+    "saved:false",
+  ]);
+  assert.equal(out.handle, null);
+});

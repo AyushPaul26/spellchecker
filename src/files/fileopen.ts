@@ -6,6 +6,7 @@ import { initFileDrop } from "./filedrop.ts";
 import {
   OPEN_TYPES,
   isTextFile,
+  isPdfFile,
   isZip,
   looksBinary,
   looksOffice,
@@ -102,6 +103,13 @@ async function openEach(
   return !failed;
 }
 
+function setImportedPdfName(d: FileOpenDeps, file: File): void {
+  const stem = file.name.replace(/\.pdf$/i, "").replace(/(?:-zassan)+$/i, "");
+  if (!stem) return;
+  d.current.name = stem + "-zassan.txt";
+  d.onFileOpened({ name: d.current.name, kind: "text" });
+}
+
 export function initFileOpen(d: FileOpenDeps): OpenEntries {
   const { current, editor, buttons } = d;
   const opened = (label: string): void => flash(buttons.open, label);
@@ -135,7 +143,11 @@ export function initFileOpen(d: FileOpenDeps): OpenEntries {
     current.name = null;
     current.stamp = null;
     d.onFileOpened({ name: file.name, kind: "office" });
-    await d.office.open(file);
+    const loaded = await d.office.open(file);
+    if (isPdfFile(file)) {
+      if (!loaded) return;
+      setImportedPdfName(d, file);
+    }
     opened("Нээлээ");
   }
 
